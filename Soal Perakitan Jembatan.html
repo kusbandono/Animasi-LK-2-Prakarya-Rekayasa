@@ -1,0 +1,562 @@
+<!doctype html>
+<html lang="id" class="h-full">
+ <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bridge Builder Challenge</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
+  <script src="/_sdk/element_sdk.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&amp;family=Nunito:wght@400;600;700;800&amp;display=swap" rel="stylesheet">
+  <style>
+html, body { height: 100%; margin: 0; }
+
+@keyframes shake {
+  0%, 100% { transform: translateX(0); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-4px) rotate(-0.3deg); }
+  20%, 40%, 60%, 80% { transform: translateX(4px) rotate(0.3deg); }
+}
+@keyframes shakeHard {
+  0%, 100% { transform: translateX(0); }
+  10%, 30%, 50%, 70%, 90% { transform: translateX(-10px) rotate(-1deg); }
+  20%, 40%, 60%, 80% { transform: translateX(10px) rotate(1deg); }
+}
+@keyframes vehicleMove {
+  0% { transform: translateX(-80px); }
+  100% { transform: translateX(calc(100% + 80px)); }
+}
+@keyframes fall {
+  0% { transform: translateY(0) rotate(0deg); opacity: 1; }
+  100% { transform: translateY(200px) rotate(25deg); opacity: 0; }
+}
+@keyframes pulse-glow {
+  0%, 100% { filter: drop-shadow(0 0 4px rgba(255,200,0,0.4)); }
+  50% { filter: drop-shadow(0 0 12px rgba(255,200,0,0.8)); }
+}
+.shake { animation: shake 0.5s ease-in-out; }
+.shake-hard { animation: shakeHard 0.8s ease-in-out; }
+.vehicle-anim { animation: vehicleMove 3s linear forwards; }
+.fall-anim { animation: fall 1.5s ease-in forwards; }
+.glow { animation: pulse-glow 2s infinite; }
+
+.cable-line {
+  stroke-linecap: round;
+}
+
+.btn-test {
+  transition: all 0.2s;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+.btn-test:hover { transform: translateY(-2px); box-shadow: 0 6px 20px rgba(0,0,0,0.3); }
+.btn-test:active { transform: translateY(0); }
+.btn-test:disabled { opacity: 0.4; cursor: not-allowed; transform: none; box-shadow: none; }
+
+.component-slot {
+  border: 2px dashed rgba(255,255,255,0.3);
+  border-radius: 8px;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.component-slot:hover { border-color: rgba(255,200,0,0.6); background: rgba(255,200,0,0.05); }
+.component-slot.filled { border-style: solid; border-color: rgba(100,255,100,0.5); background: rgba(100,255,100,0.05); }
+
+.result-bar {
+  transition: width 1s ease-out;
+}
+</style>
+  <style>body { box-sizing: border-box; }</style>
+  <script src="/_sdk/data_sdk.js" type="text/javascript"></script>
+ </head>
+ <body class="h-full overflow-auto" style="background: linear-gradient(135deg, #0a0e27 0%, #1a1040 40%, #0d2137 100%); font-family: 'Nunito', sans-serif;">
+  <div id="app" class="h-full w-full flex flex-col"><!-- Header -->
+   <header class="text-center py-4 px-4 relative" style="background: linear-gradient(180deg, rgba(255,180,0,0.15) 0%, transparent 100%);">
+    <h1 id="main-title" class="text-2xl md:text-3xl font-black tracking-wider" style="font-family: 'Orbitron', sans-serif; color: #ffd54f;">🌉 BRIDGE BUILDER CHALLENGE</h1>
+    <p class="text-xs mt-1" style="color: #90a4ae;">Rakit Jembatan Cable-Stayed &amp; Uji Kekuatannya!</p>
+    <div id="creator-info" class="text-xs mt-1 font-semibold" style="color: #ffab40;">
+     Dibuat oleh: Kusbandono, S.T — SMP Negeri 1 Borobudur
+    </div>
+   </header><!-- Main Content -->
+   <div class="flex-1 flex flex-col lg:flex-row gap-3 p-3 overflow-auto"><!-- Left Panel: Build -->
+    <div class="lg:w-1/3 flex flex-col gap-3">
+     <div class="rounded-xl p-4" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
+      <h2 class="font-bold text-sm mb-3 flex items-center gap-2" style="color: #ffd54f; font-family: 'Orbitron', sans-serif;"><i data-lucide="wrench" style="width:16px;height:16px;"></i> RAKIT JEMBATAN</h2>
+      <div class="space-y-2"><!-- Deck -->
+       <div><label class="text-xs font-bold block mb-1" style="color:#b0bec5;">1. Dek Jembatan (Material)</label>
+        <div class="flex gap-2"><button onclick="selectDeck('kayu')" id="deck-kayu" class="btn-test flex-1 text-xs py-2 px-2 rounded-lg font-bold" style="background:#5d4037;color:#fff;">🪵 Kayu</button> <button onclick="selectDeck('baja')" id="deck-baja" class="btn-test flex-1 text-xs py-2 px-2 rounded-lg font-bold" style="background:#455a64;color:#fff;">🔩 Baja</button> <button onclick="selectDeck('beton')" id="deck-beton" class="btn-test flex-1 text-xs py-2 px-2 rounded-lg font-bold" style="background:#616161;color:#fff;">🧱 Beton</button>
+        </div>
+       </div><!-- Tower -->
+       <div><label class="text-xs font-bold block mb-1" style="color:#b0bec5;">2. Menara Tengah</label>
+        <div class="flex gap-2"><button onclick="selectTower('pendek')" id="tower-pendek" class="btn-test flex-1 text-xs py-2 px-2 rounded-lg font-bold" style="background:#37474f;color:#fff;">📐 Pendek</button> <button onclick="selectTower('sedang')" id="tower-sedang" class="btn-test flex-1 text-xs py-2 px-2 rounded-lg font-bold" style="background:#37474f;color:#fff;">🏗️ Sedang</button> <button onclick="selectTower('tinggi')" id="tower-tinggi" class="btn-test flex-1 text-xs py-2 px-2 rounded-lg font-bold" style="background:#37474f;color:#fff;">🗼 Tinggi</button>
+        </div>
+       </div><!-- Cables -->
+       <div><label class="text-xs font-bold block mb-1" style="color:#b0bec5;">3. Jumlah Kabel Stay</label>
+        <div class="flex gap-2"><button onclick="selectCables(4)" id="cable-4" class="btn-test flex-1 text-xs py-2 px-2 rounded-lg font-bold" style="background:#1b5e20;color:#fff;">4 Kabel</button> <button onclick="selectCables(8)" id="cable-8" class="btn-test flex-1 text-xs py-2 px-2 rounded-lg font-bold" style="background:#1b5e20;color:#fff;">8 Kabel</button> <button onclick="selectCables(12)" id="cable-12" class="btn-test flex-1 text-xs py-2 px-2 rounded-lg font-bold" style="background:#1b5e20;color:#fff;">12 Kabel</button>
+        </div>
+       </div><!-- Foundation -->
+       <div><label class="text-xs font-bold block mb-1" style="color:#b0bec5;">4. Pondasi</label>
+        <div class="flex gap-2"><button onclick="selectFoundation('dangkal')" id="found-dangkal" class="btn-test flex-1 text-xs py-2 px-2 rounded-lg font-bold" style="background:#4e342e;color:#fff;">Dangkal</button> <button onclick="selectFoundation('sedang')" id="found-sedang" class="btn-test flex-1 text-xs py-2 px-2 rounded-lg font-bold" style="background:#4e342e;color:#fff;">Sedang</button> <button onclick="selectFoundation('dalam')" id="found-dalam" class="btn-test flex-1 text-xs py-2 px-2 rounded-lg font-bold" style="background:#4e342e;color:#fff;">Dalam</button>
+        </div>
+       </div>
+      </div><!-- Strength Indicator -->
+      <div class="mt-3 p-3 rounded-lg" style="background: rgba(0,0,0,0.3);">
+       <div class="flex justify-between items-center mb-1"><span class="text-xs font-bold" style="color:#b0bec5;">Kekuatan Jembatan</span> <span id="strength-value" class="text-sm font-black" style="color:#ffd54f;">0%</span>
+       </div>
+       <div class="w-full h-3 rounded-full overflow-hidden" style="background: rgba(255,255,255,0.1);">
+        <div id="strength-bar" class="h-full rounded-full result-bar" style="width:0%; background: linear-gradient(90deg, #f44336, #ff9800, #4caf50);"></div>
+       </div>
+      </div>
+     </div><!-- Score Summary -->
+     <div id="score-panel" class="rounded-xl p-4 hidden" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
+      <h2 class="font-bold text-sm mb-2 flex items-center gap-2" style="color: #ffd54f; font-family: 'Orbitron', sans-serif;"><i data-lucide="trophy" style="width:16px;height:16px;"></i> SKOR</h2>
+      <div id="score-details" class="space-y-1 text-xs" style="color: #e0e0e0;"></div>
+     </div>
+    </div><!-- Center: Bridge View -->
+    <div class="lg:flex-1 flex flex-col gap-3">
+     <div class="rounded-xl flex-1 relative overflow-hidden" style="background: linear-gradient(180deg, #1a237e 0%, #283593 30%, #42a5f5 70%, #81d4fa 100%); border: 1px solid rgba(255,255,255,0.1); min-height: 300px;"><!-- Sky elements -->
+      <div class="absolute top-3 left-6 text-2xl opacity-30">
+       ☁️
+      </div>
+      <div class="absolute top-8 right-10 text-lg opacity-20">
+       ☁️
+      </div>
+      <div class="absolute top-2 right-1/3 text-sm opacity-15">
+       ⭐
+      </div>
+      <svg id="bridge-svg" width="100%" height="100%" viewbox="0 0 600 300" preserveaspectratio="xMidYMid meet" class="absolute inset-0"><!-- Water --> <rect x="0" y="230" width="600" height="70" fill="url(#waterGrad)" /> <defs>
+        <lineargradient id="waterGrad" x1="0" y1="0" x2="0" y2="1">
+         <stop offset="0%" stop-color="#1565c0" stop-opacity="0.6" />
+         <stop offset="100%" stop-color="#0d47a1" stop-opacity="0.9" />
+        </lineargradient>
+        <lineargradient id="towerGrad" x1="0" y1="0" x2="1" y2="0">
+         <stop offset="0%" stop-color="#546e7a" />
+         <stop offset="50%" stop-color="#78909c" />
+         <stop offset="100%" stop-color="#546e7a" />
+        </lineargradient>
+       </defs> <!-- Banks --> <rect x="0" y="210" width="80" height="40" rx="3" fill="#4e342e" /> <rect x="520" y="210" width="80" height="40" rx="3" fill="#4e342e" /> <!-- Bridge group that shakes --> <g id="bridge-group"><!-- Foundation -->
+        <g id="foundation-g"></g> <!-- Deck -->
+        <g id="deck-g"></g> <!-- Tower -->
+        <g id="tower-g"></g> <!-- Cables -->
+        <g id="cables-g"></g>
+       </g> <!-- Vehicle --> <g id="vehicle-g" style="display:none;"></g>
+      </svg><!-- Status overlay -->
+      <div id="status-overlay" class="absolute inset-0 flex items-center justify-center" style="display:none; background: rgba(0,0,0,0.6); z-index:20;">
+       <div id="status-msg" class="text-center px-6 py-4 rounded-xl" style="background: rgba(0,0,0,0.7); border: 2px solid #ffd54f;">
+        <div id="status-icon" class="text-4xl mb-2"></div>
+        <div id="status-text" class="font-bold text-sm" style="color: #fff;"></div>
+        <div id="status-sub" class="text-xs mt-1" style="color: #b0bec5;"></div>
+       </div>
+      </div>
+     </div><!-- Test Buttons -->
+     <div class="grid grid-cols-2 md:grid-cols-4 gap-2"><button onclick="runTest('gempa')" id="test-gempa" class="btn-test py-3 px-2 rounded-xl text-xs font-bold text-center disabled:opacity-40" style="background: linear-gradient(135deg, #b71c1c, #e53935); color: #fff;" disabled>
+       <div class="text-lg mb-1">
+        🌍
+       </div> Gempa Bumi </button> <button onclick="runTest('mobil')" id="test-mobil" class="btn-test py-3 px-2 rounded-xl text-xs font-bold text-center disabled:opacity-40" style="background: linear-gradient(135deg, #1565c0, #42a5f5); color: #fff;" disabled>
+       <div class="text-lg mb-1">
+        🚗
+       </div> Mobil Kecil </button> <button onclick="runTest('fuso')" id="test-fuso" class="btn-test py-3 px-2 rounded-xl text-xs font-bold text-center disabled:opacity-40" style="background: linear-gradient(135deg, #e65100, #ff9800); color: #fff;" disabled>
+       <div class="text-lg mb-1">
+        🚛
+       </div> Mobil Fuso </button> <button onclick="runTest('kontainer')" id="test-kontainer" class="btn-test py-3 px-2 rounded-xl text-xs font-bold text-center disabled:opacity-40" style="background: linear-gradient(135deg, #4a148c, #7b1fa2); color: #fff;" disabled>
+       <div class="text-lg mb-1">
+        🚚
+       </div> Kontainer </button>
+     </div>
+    </div><!-- Right Panel: Info -->
+    <div class="lg:w-1/4 flex flex-col gap-3">
+     <div class="rounded-xl p-4" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
+      <h2 class="font-bold text-sm mb-2 flex items-center gap-2" style="color: #ffd54f; font-family: 'Orbitron', sans-serif;"><i data-lucide="info" style="width:16px;height:16px;"></i> INFO JEMBATAN</h2>
+      <div id="bridge-info" class="text-xs space-y-2" style="color: #cfd8dc;">
+       <p>Pilih komponen di panel kiri untuk mulai merakit jembatan cable-stayed kamu!</p>
+       <p><strong style="color:#ffd54f;">Cable-stayed</strong> adalah jenis jembatan gantung yang menggunakan kabel langsung terhubung ke menara untuk menahan dek.</p>
+      </div>
+     </div>
+     <div class="rounded-xl p-4" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
+      <h2 class="font-bold text-sm mb-2 flex items-center gap-2" style="color: #ffd54f; font-family: 'Orbitron', sans-serif;"><i data-lucide="clipboard-list" style="width:16px;height:16px;"></i> HASIL UJI</h2>
+      <div id="test-results" class="text-xs space-y-2" style="color: #cfd8dc;">
+       <p style="color:#78909c;">Belum ada uji dilakukan. Rakit jembatan terlebih dahulu.</p>
+      </div>
+     </div>
+     <div class="rounded-xl p-4" style="background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);">
+      <h2 class="font-bold text-sm mb-2 flex items-center gap-2" style="color: #ffd54f; font-family: 'Orbitron', sans-serif;"><i data-lucide="book-open" style="width:16px;height:16px;"></i> PEMBELAJARAN</h2>
+      <div id="learning-panel" class="text-xs space-y-1" style="color: #cfd8dc;">
+       <p>💡 Semakin banyak kabel, beban tersebar lebih merata.</p>
+       <p>💡 Menara tinggi memberi sudut kabel lebih baik.</p>
+       <p>💡 Material baja lebih kuat tapi kayu lebih ringan.</p>
+       <p>💡 Pondasi dalam menahan gempa lebih baik.</p>
+      </div>
+     </div>
+    </div>
+   </div>
+  </div>
+  <script>
+// State
+let bridge = { deck: null, tower: null, cables: null, foundation: null };
+let testResults = [];
+let testing = false;
+
+const defaultConfig = {
+  app_title: 'BRIDGE BUILDER CHALLENGE',
+  creator_name: 'Kusbandono, S.T',
+  background_color: '#0a0e27',
+  surface_color: '#1a1040',
+  text_color: '#cfd8dc',
+  accent_color: '#ffd54f',
+  action_color: '#ff9800',
+  font_family: 'Orbitron',
+  font_size: 14
+};
+
+// Strength calc
+function calcStrength() {
+  let s = 0;
+  if (bridge.deck === 'kayu') s += 10;
+  else if (bridge.deck === 'baja') s += 25;
+  else if (bridge.deck === 'beton') s += 20;
+
+  if (bridge.tower === 'pendek') s += 10;
+  else if (bridge.tower === 'sedang') s += 20;
+  else if (bridge.tower === 'tinggi') s += 25;
+
+  if (bridge.cables === 4) s += 10;
+  else if (bridge.cables === 8) s += 20;
+  else if (bridge.cables === 12) s += 25;
+
+  if (bridge.foundation === 'dangkal') s += 5;
+  else if (bridge.foundation === 'sedang') s += 15;
+  else if (bridge.foundation === 'dalam') s += 25;
+
+  return s;
+}
+
+function isComplete() {
+  return bridge.deck && bridge.tower && bridge.cables && bridge.foundation;
+}
+
+function updateStrengthBar() {
+  const s = calcStrength();
+  document.getElementById('strength-value').textContent = s + '%';
+  document.getElementById('strength-bar').style.width = s + '%';
+
+  const btns = ['test-gempa','test-mobil','test-fuso','test-kontainer'];
+  btns.forEach(id => document.getElementById(id).disabled = !isComplete() || testing);
+}
+
+// Selection handlers
+function clearBtnGroup(ids) {
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    el.style.outline = 'none';
+    el.style.boxShadow = '';
+  });
+}
+
+function highlightBtn(id) {
+  const el = document.getElementById(id);
+  el.style.outline = '3px solid #ffd54f';
+  el.style.boxShadow = '0 0 12px rgba(255,213,79,0.5)';
+}
+
+function selectDeck(type) {
+  if (testing) return;
+  bridge.deck = type;
+  clearBtnGroup(['deck-kayu','deck-baja','deck-beton']);
+  highlightBtn('deck-' + type);
+  drawBridge();
+  updateStrengthBar();
+}
+
+function selectTower(type) {
+  if (testing) return;
+  bridge.tower = type;
+  clearBtnGroup(['tower-pendek','tower-sedang','tower-tinggi']);
+  highlightBtn('tower-' + type);
+  drawBridge();
+  updateStrengthBar();
+}
+
+function selectCables(n) {
+  if (testing) return;
+  bridge.cables = n;
+  clearBtnGroup(['cable-4','cable-8','cable-12']);
+  highlightBtn('cable-' + n);
+  drawBridge();
+  updateStrengthBar();
+}
+
+function selectFoundation(type) {
+  if (testing) return;
+  bridge.foundation = type;
+  clearBtnGroup(['found-dangkal','found-sedang','found-dalam']);
+  highlightBtn('found-' + type);
+  drawBridge();
+  updateStrengthBar();
+}
+
+// Draw bridge SVG
+function drawBridge() {
+  const deckG = document.getElementById('deck-g');
+  const towerG = document.getElementById('tower-g');
+  const cablesG = document.getElementById('cables-g');
+  const foundG = document.getElementById('foundation-g');
+
+  deckG.innerHTML = '';
+  towerG.innerHTML = '';
+  cablesG.innerHTML = '';
+  foundG.innerHTML = '';
+
+  const deckY = 205;
+  const deckX1 = 80, deckX2 = 520;
+  const towerX = 300;
+
+  // Deck
+  if (bridge.deck) {
+    const colors = { kayu: '#8d6e63', baja: '#78909c', beton: '#9e9e9e' };
+    const c = colors[bridge.deck];
+    deckG.innerHTML = `<rect x="${deckX1}" y="${deckY}" width="${deckX2 - deckX1}" height="10" rx="2" fill="${c}" stroke="#222" stroke-width="0.5"/>
+      <rect x="${deckX1}" y="${deckY + 10}" width="${deckX2 - deckX1}" height="3" fill="${c}" opacity="0.5"/>`;
+    // Railing
+    for (let x = deckX1 + 10; x < deckX2; x += 20) {
+      deckG.innerHTML += `<line x1="${x}" y1="${deckY - 8}" x2="${x}" y2="${deckY}" stroke="#90a4ae" stroke-width="0.7"/>`;
+    }
+    deckG.innerHTML += `<line x1="${deckX1}" y1="${deckY - 8}" x2="${deckX2}" y2="${deckY - 8}" stroke="#90a4ae" stroke-width="0.7"/>`;
+  }
+
+  // Tower
+  if (bridge.tower) {
+    const heights = { pendek: 70, sedang: 110, tinggi: 150 };
+    const h = heights[bridge.tower];
+    const tw = 12;
+    const tTop = deckY - h;
+    towerG.innerHTML = `
+      <rect x="${towerX - tw/2}" y="${tTop}" width="${tw}" height="${h + 10}" fill="url(#towerGrad)" stroke="#37474f" stroke-width="1"/>
+      <rect x="${towerX - tw/2 - 4}" y="${tTop}" width="${tw + 8}" height="6" rx="2" fill="#607d8b"/>
+      <rect x="${towerX - tw/2 - 2}" y="${deckY - 2}" width="${tw + 4}" height="6" rx="1" fill="#546e7a"/>
+      <circle cx="${towerX}" cy="${tTop + 3}" r="2" fill="#ffd54f" class="glow"/>
+    `;
+    // Store for cables
+    window._towerTop = tTop + 6;
+  }
+
+  // Cables
+  if (bridge.cables && bridge.tower && bridge.deck) {
+    const tTop = window._towerTop || 140;
+    const half = bridge.cables / 2;
+    const leftSpan = towerX - deckX1;
+    const rightSpan = deckX2 - towerX;
+
+    for (let i = 1; i <= half; i++) {
+      const lx = towerX - (leftSpan * i / (half + 1));
+      const rx = towerX + (rightSpan * i / (half + 1));
+      const cableColor = `hsl(${45 + i * 5}, 80%, 60%)`;
+      cablesG.innerHTML += `
+        <line x1="${towerX}" y1="${tTop}" x2="${lx}" y2="${deckY}" stroke="${cableColor}" stroke-width="1.2" class="cable-line" opacity="0.85"/>
+        <line x1="${towerX}" y1="${tTop}" x2="${rx}" y2="${deckY}" stroke="${cableColor}" stroke-width="1.2" class="cable-line" opacity="0.85"/>
+      `;
+    }
+  }
+
+  // Foundation
+  if (bridge.foundation) {
+    const depths = { dangkal: 15, sedang: 30, dalam: 50 };
+    const d = depths[bridge.foundation];
+    const fy = 218;
+    foundG.innerHTML = `
+      <rect x="${295}" y="${fy}" width="10" height="${d}" fill="#5d4037" stroke="#3e2723" stroke-width="0.5"/>
+      <rect x="${291}" y="${fy + d - 4}" width="18" height="6" rx="2" fill="#4e342e"/>
+    `;
+  }
+}
+
+// Test logic
+function runTest(type) {
+  if (!isComplete() || testing) return;
+  testing = true;
+  updateStrengthBar();
+
+  const strength = calcStrength();
+  const thresholds = { gempa: 40, mobil: 25, fuso: 55, kontainer: 75 };
+  const loads = { gempa: 'Gempa 7 SR', mobil: 'Mobil Kecil (1.5 ton)', fuso: 'Fuso (8 ton)', kontainer: 'Kontainer (25 ton)' };
+  const needed = thresholds[type];
+  const passed = strength >= needed;
+
+  const bridgeGroup = document.getElementById('bridge-group');
+  const vehicleG = document.getElementById('vehicle-g');
+  const overlay = document.getElementById('status-overlay');
+
+  // Earthquake test
+  if (type === 'gempa') {
+    bridgeGroup.classList.add(passed ? 'shake' : 'shake-hard');
+    setTimeout(() => {
+      if (!passed) bridgeGroup.classList.add('fall-anim');
+      showResult(type, passed, strength, needed, loads[type]);
+      setTimeout(() => {
+        bridgeGroup.classList.remove('shake', 'shake-hard', 'fall-anim');
+        testing = false;
+        updateStrengthBar();
+      }, 2000);
+    }, passed ? 600 : 900);
+    return;
+  }
+
+  // Vehicle tests
+  const vehicleSvgs = {
+    mobil: `<rect x="0" y="-14" width="30" height="12" rx="4" fill="#42a5f5"/><rect x="4" y="-20" width="16" height="8" rx="2" fill="#64b5f6"/><circle cx="7" cy="0" r="4" fill="#333"/><circle cx="23" cy="0" r="4" fill="#333"/>`,
+    fuso: `<rect x="0" y="-18" width="50" height="16" rx="3" fill="#ff9800"/><rect x="0" y="-24" width="18" height="10" rx="2" fill="#ffb74d"/><circle cx="10" cy="0" r="5" fill="#333"/><circle cx="28" cy="0" r="5" fill="#333"/><circle cx="42" cy="0" r="5" fill="#333"/>`,
+    kontainer: `<rect x="0" y="-22" width="65" height="20" rx="3" fill="#7b1fa2"/><rect x="18" y="-22" width="47" height="20" rx="2" fill="#9c27b0" opacity="0.7"/><rect x="0" y="-28" width="18" height="10" rx="2" fill="#ab47bc"/><circle cx="12" cy="0" r="5" fill="#333"/><circle cx="30" cy="0" r="5" fill="#333"/><circle cx="50" cy="0" r="5" fill="#333"/><circle cx="60" cy="0" r="5" fill="#333"/>`
+  };
+
+  vehicleG.innerHTML = `<g id="moving-vehicle" transform="translate(-80, 200)">${vehicleSvgs[type]}</g>`;
+  vehicleG.style.display = 'block';
+
+  const mv = document.getElementById('moving-vehicle');
+  let startX = -80;
+  const endX = 620;
+  const duration = 3000;
+  const startTime = performance.now();
+  const breakPoint = passed ? null : 100 + Math.random() * 300;
+
+  function animateVehicle(now) {
+    const elapsed = now - startTime;
+    const progress = Math.min(elapsed / duration, 1);
+    const currentX = startX + (endX - startX) * progress;
+    mv.setAttribute('transform', `translate(${currentX}, 200)`);
+
+    if (!passed && currentX >= breakPoint) {
+      bridgeGroup.classList.add('shake-hard');
+      setTimeout(() => bridgeGroup.classList.add('fall-anim'), 300);
+      showResult(type, false, strength, needed, loads[type]);
+      setTimeout(() => {
+        vehicleG.style.display = 'none';
+        bridgeGroup.classList.remove('shake-hard', 'fall-anim');
+        testing = false;
+        updateStrengthBar();
+      }, 2500);
+      return;
+    }
+
+    if (progress < 1) {
+      requestAnimationFrame(animateVehicle);
+    } else {
+      vehicleG.style.display = 'none';
+      showResult(type, true, strength, needed, loads[type]);
+      setTimeout(() => {
+        testing = false;
+        updateStrengthBar();
+      }, 2000);
+    }
+  }
+  requestAnimationFrame(animateVehicle);
+}
+
+function showResult(type, passed, strength, needed, label) {
+  const overlay = document.getElementById('status-overlay');
+  const icon = document.getElementById('status-icon');
+  const text = document.getElementById('status-text');
+  const sub = document.getElementById('status-sub');
+
+  icon.textContent = passed ? '✅' : '💥';
+  text.textContent = passed ? 'JEMBATAN BERTAHAN!' : 'JEMBATAN RUNTUH!';
+  text.style.color = passed ? '#66bb6a' : '#ef5350';
+  sub.textContent = `${label} — Kekuatan: ${strength}% | Dibutuhkan: ${needed}%`;
+  overlay.style.display = 'flex';
+
+  // Record result
+  testResults.push({ type, label, passed, strength, needed });
+  updateTestResults();
+  updateScorePanel();
+
+  setTimeout(() => { overlay.style.display = 'none'; }, 2500);
+
+  // Redraw if collapsed
+  if (!passed) {
+    setTimeout(() => drawBridge(), 2600);
+  }
+}
+
+function updateTestResults() {
+  const container = document.getElementById('test-results');
+  container.innerHTML = testResults.map((r, i) => `
+    <div class="flex items-center gap-2 p-2 rounded-lg" style="background: rgba(${r.passed ? '76,175,80' : '244,67,54'},0.1);">
+      <span>${r.passed ? '✅' : '💥'}</span>
+      <div class="flex-1">
+        <div class="font-bold" style="color:${r.passed ? '#66bb6a' : '#ef5350'};">${r.label}</div>
+        <div style="color:#78909c;">Kekuatan ${r.strength}% / ${r.needed}%</div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function updateScorePanel() {
+  const panel = document.getElementById('score-panel');
+  const details = document.getElementById('score-details');
+  panel.classList.remove('hidden');
+  const total = testResults.length;
+  const wins = testResults.filter(r => r.passed).length;
+  details.innerHTML = `
+    <div class="flex justify-between"><span>Total Uji:</span><span class="font-bold" style="color:#ffd54f;">${total}</span></div>
+    <div class="flex justify-between"><span>Berhasil:</span><span class="font-bold" style="color:#66bb6a;">${wins}</span></div>
+    <div class="flex justify-between"><span>Gagal:</span><span class="font-bold" style="color:#ef5350;">${total - wins}</span></div>
+    <div class="mt-2 p-2 rounded text-center font-bold" style="background:rgba(255,213,79,0.1);color:#ffd54f;">
+      Skor: ${total > 0 ? Math.round(wins/total*100) : 0}/100
+    </div>
+  `;
+}
+
+// Element SDK
+window.elementSdk.init({
+  defaultConfig,
+  onConfigChange: async (config) => {
+    const c = { ...defaultConfig, ...config };
+    const title = document.getElementById('main-title');
+    if (title) title.textContent = '🌉 ' + (c.app_title || defaultConfig.app_title);
+    const creator = document.getElementById('creator-info');
+    if (creator) creator.textContent = 'Dibuat oleh: ' + (c.creator_name || defaultConfig.creator_name) + ' — SMP Negeri 1 Borobudur';
+
+    // Colors
+    document.body.style.background = `linear-gradient(135deg, ${c.background_color} 0%, ${c.surface_color} 40%, #0d2137 100%)`;
+    document.querySelectorAll('[style*="font-family: \'Orbitron\'"], h1, h2').forEach(el => {
+      el.style.fontFamily = `'${c.font_family}', 'Orbitron', sans-serif`;
+    });
+    if (title) title.style.color = c.accent_color;
+    if (creator) creator.style.color = c.action_color;
+    document.getElementById('strength-value').style.color = c.accent_color;
+  },
+  mapToCapabilities: (config) => {
+    const c = { ...defaultConfig, ...config };
+    return {
+      recolorables: [
+        { get: () => c.background_color, set: (v) => { c.background_color = v; window.elementSdk.setConfig({ background_color: v }); } },
+        { get: () => c.surface_color, set: (v) => { c.surface_color = v; window.elementSdk.setConfig({ surface_color: v }); } },
+        { get: () => c.text_color, set: (v) => { c.text_color = v; window.elementSdk.setConfig({ text_color: v }); } },
+        { get: () => c.accent_color, set: (v) => { c.accent_color = v; window.elementSdk.setConfig({ accent_color: v }); } },
+        { get: () => c.action_color, set: (v) => { c.action_color = v; window.elementSdk.setConfig({ action_color: v }); } }
+      ],
+      borderables: [],
+      fontEditable: {
+        get: () => c.font_family,
+        set: (v) => { c.font_family = v; window.elementSdk.setConfig({ font_family: v }); }
+      },
+      fontSizeable: {
+        get: () => c.font_size,
+        set: (v) => { c.font_size = v; window.elementSdk.setConfig({ font_size: v }); }
+      }
+    };
+  },
+  mapToEditPanelValues: (config) => {
+    const c = { ...defaultConfig, ...config };
+    return new Map([
+      ['app_title', c.app_title],
+      ['creator_name', c.creator_name]
+    ]);
+  }
+});
+
+lucide.createIcons();
+</script>
+ <script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'9f1192735405a082',t:'MTc3Njk5NjYzMS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
